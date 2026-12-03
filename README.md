@@ -124,3 +124,10 @@ with `go test ./...` and `npm test`.
 add `-f compose.sample.yaml` for generated traffic.
 
 Schema changes are migrations in `database/migrations`.
+
+
+Licence
+-------
+GNU Affero General Public License, version 3; see [LICENSE](LICENSE). This
+started as a fork of GoatCounter by Martin Tournoij, which is under the EUPL
+1.2; that lists the AGPL v3 as a compatible licence.
