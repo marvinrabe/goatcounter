@@ -7,12 +7,12 @@ import (
 	"go.laravel.com/config"
 
 	"app/analytics"
-	"app/dashauth"
+	"app/blocklist"
 )
 
 type Services struct {
-	Store *analytics.Store
-	Auth  dashauth.Auth
+	Store     *analytics.Store
+	Blocklist *blocklist.Lists
 }
 
 // New reads the settings of the collector and the dashboard. An invalid
@@ -23,20 +23,7 @@ func New(env *config.Env, app *laravel.App) Services {
 		Timezone: env.Value("TZ", analytics.LocalTimezone(), analytics.ParseTimezone),
 	}
 
-	auth := dashauth.Auth{Mode: env.Value("GOATCOUNTER_AUTH", dashauth.Public, dashauth.ParseMode)}
-	switch auth.Mode {
-	case dashauth.Basic:
-		env.Require("GOATCOUNTER_BASIC_AUTH")
-		auth.BasicUsers = env.Value("GOATCOUNTER_BASIC_AUTH", nil, dashauth.ParseBasicUsers)
-	case dashauth.OIDC:
-		auth.Provider = &dashauth.Provider{
-			Issuer:       env.Require("GOATCOUNTER_OIDC_ISSUER"),
-			ClientID:     env.Require("GOATCOUNTER_OIDC_CLIENT_ID"),
-			ClientSecret: env.Require("GOATCOUNTER_OIDC_CLIENT_SECRET"),
-		}
-	}
-
-	return Services{Store: store, Auth: auth}
+	return Services{Store: store, Blocklist: blocklist.New()}
 }
 
 func From(ctx context.Context) *Services {

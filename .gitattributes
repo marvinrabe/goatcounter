@@ -1,5 +1,4 @@
 # Mark as generated so it won't show up in diffs etc.
 /go.sum                   linguist-generated=true
-/enrich/refspam_list.go   linguist-generated=true
-/enrich/language_names.go linguist-generated=true
+/visitor/language_names.go linguist-generated=true
 /package-lock.json        linguist-generated=true

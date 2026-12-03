@@ -9,7 +9,7 @@ import (
 )
 
 // DashboardMetrics contains visit-level totals. A visit (session) ends after
-// 30 minutes of inactivity; a visitor is unique per day, as in Plausible.
+// 30 minutes of inactivity; a visitor is unique per day.
 type DashboardMetrics struct {
 	Visitors             int     `db:"visitors"`
 	Visits               int     `db:"visits"`
@@ -144,9 +144,9 @@ func (s *Store) Dashboard(ctx context.Context, q Query, group Period) (Dashboard
 func (s *Store) metricBuckets(ctx context.Context, q Query, group Period) (map[string]dashboardMetricBucket, DashboardMetrics, error) {
 	filter, params := q.params("path", "name")
 
-	// Each visit is counted in the hour of its first pageview. As in
-	// Plausible, a custom event (such as an outbound link click) makes a
-	// visit not a bounce, and counts for its duration. With a filter only the
+	// Each visit is counted in the hour of its first pageview. A custom
+	// event (such as an outbound link click) makes a visit not a bounce,
+	// and counts for its duration. With a filter only the
 	// matching events are considered, as if the others didn't exist.
 	var rows []dashboardMetricBucket
 	err := db.SelectInto(ctx, &rows, `
@@ -238,7 +238,7 @@ func (s *Store) metricBuckets(ctx context.Context, q Query, group Period) (map[s
 	}
 	totalVisitors = len(seenTotal)
 
-	// Migrated Plausible rows are daily totals, at midnight.
+	// Migrated rows are daily totals, at midnight.
 	pageFilter, pageParams := q.params("path", "")
 	query := `
 		select strftime('%Y-%m-%d %H', ts, 'unixepoch') as hour,
@@ -250,7 +250,7 @@ func (s *Store) metricBuckets(ctx context.Context, q Query, group Period) (map[s
 	if !q.Filter.AllPageviews() {
 		// With a filter only the per-page totals can be used. Pageviews add
 		// up, but a visit to several matching pages is in each of their rows,
-		// and Plausible doesn't say which pages were in the same visit. The sum
+		// and nothing says which pages were in the same visit. The sum
 		// can't be more than the day's visits, though: with a filter that
 		// matches every page this gives the exact number, and with a filter
 		// that matches one page per visit the sum is exact. The bounce rate

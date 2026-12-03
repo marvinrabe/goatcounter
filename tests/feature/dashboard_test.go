@@ -8,7 +8,7 @@ import (
 
 	"go.laravel.com/view"
 
-	"app/dashboard/widgets"
+	"app/handlers/dashboard"
 	"app/tests"
 )
 
@@ -91,7 +91,7 @@ func TestDashboardSelectsTheSite(t *testing.T) {
 func TestChartEscapesData(t *testing.T) {
 	client := tests.New(t)
 	name := `/path/<script>alert("x")</script>`
-	data := widgets.Chart{Pages: true, Rows: []widgets.ChartRow{{Page: true, Link: true, Key: name, Name: name, Count: 1234, Percentage: "100%"}}}
+	data := dashboard.Chart{Pages: true, Rows: []dashboard.ChartRow{{Page: true, Link: true, Key: name, Name: name, Count: 1234, Percentage: "100%"}}}
 
 	b, err := view.Render(client.Context(), "dashboard.chart", data)
 	if err != nil {

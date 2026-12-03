@@ -1,21 +1,23 @@
 package bootstrap
 
 import (
+	"context"
+	"time"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
 
-	"app/dashboard"
 	"app/database/migrations"
 	"app/database/seeders"
-	"app/enrich"
+	"app/handlers/dashboard"
+	"app/handlers/oidc"
+	"app/headers"
+	"app/libsql"
 	"app/resources"
 	"app/routes"
-	"app/security"
 	"app/services"
-	"app/support/assets"
-	"app/support/libsql"
 )
 
 func Options() laravel.Options {
@@ -28,11 +30,11 @@ func Options() laravel.Options {
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
 			// No compression: bunny.net's CDN compresses responses with Brotli or
 			// gzip itself, and gzip writers would hold several MB of memory here.
-			m.Global.Append(assets.Cache{})
-			m.Web.Append(security.NoStore{})
+			m.Global.Append(headers.CacheAssets{})
+			m.Web.Append(headers.NoStore{})
 			if cfg.App.Env != config.Local {
-				m.Global.Append(security.StrictTransport{})
-				m.Web.Append(security.ContentSecurityPolicy{})
+				m.Global.Append(headers.StrictTransport{})
+				m.Web.Append(headers.ContentSecurityPolicy{})
 			}
 		},
 		Views:     resources.Views,
@@ -42,12 +44,25 @@ func Options() laravel.Options {
 		Migrations: migrations.All,
 		Seeders:    seeders.All,
 
+		// The bot and spam lists are kept in the server's memory, so every
+		// server downloads them: when it starts, and whenever they change
+		// upstream. An unchanged list costs one conditional request.
 		Ticks: []laravel.Tick{{
-			Name:  "enrich-datasets",
-			Every: enrich.UpdateEvery,
-			When:  func(h laravel.Host) bool { return h.IsServer() },
-			Run:   enrich.Update,
+			Name:        "blocklist",
+			Every:       time.Hour,
+			Jitter:      5 * time.Minute,
+			Immediately: true,
+			When:        func(h laravel.Host) bool { return h.IsServer() },
+			Run: func(ctx context.Context) error {
+				return services.From(ctx).Blocklist.Refresh(ctx)
+			},
 		}},
+
+		// The OpenID Connect provider that the dashboard signs in with.
+		Register: func(app *laravel.Registrar) error {
+			app.SocialProvider(oidc.Provider, oidc.Settings(app.Env(), app.Config()))
+			return nil
+		},
 
 		Services: laravel.BuildServices(services.New),
 	}

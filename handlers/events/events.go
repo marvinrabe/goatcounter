@@ -9,7 +9,6 @@ import (
 	"go.laravel.com/web"
 
 	"app/analytics"
-	"app/enrich"
 	"app/services"
 	"app/sites"
 )
@@ -20,7 +19,8 @@ import (
 // Errors are reported in the X-Goatcounter header, for debugging.
 func Store(r *web.Request) *web.Response {
 	// Bots and prefetches aren't stored, and the client doesn't need to know.
-	if enrich.IsBot(r.Request) {
+	blocklist := services.From(r).Blocklist
+	if blocklist.IsBot(r.Request) {
 		return noContent()
 	}
 
@@ -37,6 +37,10 @@ func Store(r *web.Request) *web.Response {
 	}
 	if err := event.Validate(); err != nil {
 		return invalid("not valid: %s", err)
+	}
+	// A visit from referrer spam is counted as a direct one.
+	if blocklist.IsSpam(event.Ref) {
+		event.Ref = ""
 	}
 
 	if err := services.From(r).Store.Collect(r, sites.From(r), event); err != nil {

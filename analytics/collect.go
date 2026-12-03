@@ -11,8 +11,7 @@ import (
 	"time"
 )
 
-// SessionTimeout is the inactivity after which a visitor starts a new visit;
-// the same as Plausible.
+// SessionTimeout is the inactivity after which a visitor starts a new visit.
 const SessionTimeout = 30 * time.Minute
 
 // Collect stores one event with a single INSERT statement.

@@ -44,8 +44,7 @@
 		fetch(url.href, {method: 'POST', keepalive: true, mode: 'no-cors'}).catch(() => {})
 	}
 
-	// Count clicks on links to other sites, as Plausible's outbound link
-	// tracking does.
+	// Count clicks on links to other sites.
 	if (!counter.no_outbound) {
 		document.addEventListener('click', (event) => {
 			const link = event.target?.closest?.('a[href]')

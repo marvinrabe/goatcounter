@@ -26,7 +26,7 @@ func TestSampleTrafficSeeder(t *testing.T) {
 }
 
 func TestSampleTrafficSeederRefusesProduction(t *testing.T) {
-	tests.New(t, laraveltest.Env(map[string]string{"APP_ENV": "production"})).
+	tests.Guest(t, laraveltest.Env(map[string]string{"APP_ENV": "production"})).
 		Command("db:seed sample_traffic --force").
 		AssertFailed().
 		AssertErrorOutputContains("sample traffic isn't stored in production")

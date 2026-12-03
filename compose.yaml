@@ -4,9 +4,9 @@
 # Set APP_KEY first, for example with `go run . key:generate --show`; it
 # encrypts the session cookie of OIDC logins.
 #
-# Sites are configured with GOATCOUNTER_SITES. The dashboard is public by
-# default; README.md documents Basic authentication and OIDC. Track pageviews
-# with:
+# Sites are configured with GOATCOUNTER_SITES. The dashboard signs in with the
+# `oidc` service, a mock provider that accepts any username; README.md
+# documents the settings of a real one. Track pageviews with:
 #
 #     <script data-site="example.com"
 #             async src="//localhost:8080/count.js"></script>
@@ -25,6 +25,14 @@ x-goatcounter: &goatcounter
     # Timezone the dashboard is displayed in; applies to the whole
     # installation. Defaults to UTC.
     TZ: 'UTC'
+    # The mock provider below. The browser opens the login on localhost; the
+    # app reaches the other endpoints on the Compose network. It accepts any
+    # client ID and secret.
+    GOATCOUNTER_OIDC_AUTHORIZE_URL: 'http://localhost:8082/default/authorize'
+    GOATCOUNTER_OIDC_TOKEN_URL: 'http://oidc:8080/default/token'
+    GOATCOUNTER_OIDC_USERINFO_URL: 'http://oidc:8080/default/userinfo'
+    GOATCOUNTER_OIDC_CLIENT_ID: 'goatcounter'
+    GOATCOUNTER_OIDC_CLIENT_SECRET: 'secret'
 
 services:
   # Runs the pending migrations before the app starts.
@@ -42,6 +50,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      oidc:
+        condition: service_started
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=32m
@@ -86,6 +96,13 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
+
+  # A mock OpenID Connect provider, for testing only: its login form signs in
+  # whatever username is entered, without a password.
+  oidc:
+    image: ghcr.io/navikt/mock-oauth2-server:3.0.1@sha256:4f3660e5f3586b81fe2e0d42d0c9fcd3c8c64268db0d3ade261dadd70d27020b
+    ports:
+      - '127.0.0.1:8082:8080'
 
 volumes:
   libsql-data: {}

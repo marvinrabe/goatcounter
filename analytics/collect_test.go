@@ -94,8 +94,8 @@ func TestCollectStoresDimensions(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := row
-	// Stored as Plausible does: the decoded path as sent without query, and
-	// query parameters decoded once.
+	// Stored as the decoded path as sent without query, and query
+	// parameters decoded once.
 	want.Hostname, want.Path, want.Source, want.Referrer = "example.com", "/über-uns/", "newsletter", "google.de/search"
 	want.UTMSource, want.UTMMedium, want.UTMCampaign = "newsletter", "email", "A %7C B"
 	want.Browser, want.BrowserVersion, want.OS, want.Device, want.Language = "Firefox", "72.0", "GNU/Linux", "Desktop", "deu"
@@ -108,7 +108,7 @@ func TestBreakdownMergesImported(t *testing.T) {
 	ctx, store := tests.Store(t)
 	at := time.Date(2026, 6, 10, 9, 0, 0, 0, time.UTC)
 	tests.StoreEvents(t, ctx, store, pageview(at, "10.0.0.1", "/a"), pageview(at, "10.0.0.2", "/a"))
-	// Migrated Plausible totals, at midnight (UTC in tests).
+	// Migrated totals, at midnight (UTC in tests).
 	_, err := db.Exec(ctx, `insert into events (site, ts, aggregate, name, browser, visits) values
 		('example.com', unixepoch('2026-06-10'), 'browsers', '', 'Firefox', 3),
 		('example.com', unixepoch('2026-06-10'), 'browsers', '', 'Safari', 4),
@@ -137,7 +137,7 @@ func TestBreakdownMergesImported(t *testing.T) {
 }
 
 // Collected and migrated devices are grouped into the dashboard categories;
-// Plausible's laptops are desktops.
+// migrated laptops are desktops.
 func TestDevices(t *testing.T) {
 	ctx, store := tests.Store(t)
 	at := time.Date(2026, 6, 10, 9, 0, 0, 0, time.UTC)

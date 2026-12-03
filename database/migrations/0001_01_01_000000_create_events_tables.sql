@@ -8,13 +8,13 @@
 -- is written outside of the /count request.
 
 -- All analytics data: collected pageviews and custom events, and the history
--- migrated from Plausible. Dimension names and values follow Plausible's, so
--- both line up.
+-- migrated from the previous analytics. Both use the same dimension names
+-- and values, so they line up.
 --
 -- A collected row is one pageview or custom event; aggregate is ''.
 --
--- A migrated row is one row of a Plausible export, with Plausible's counts
--- in the metric columns at the end. The export has a daily total for each
+-- A migrated row is one row of the export it came from, with the exported
+-- counts in the metric columns at the end. The export has a daily total for each
 -- dimension separately (visits per browser per day, visits per source per
 -- day, …), and aggregate is the export file the row is from. It only has the
 -- dimensions of that file:
@@ -61,7 +61,7 @@ create table if not exists events (
 	country          text     not null default '',      -- ISO 3166-1 alpha-2.
 	language         text     not null default '',      -- ISO 639-3.
 
-	-- Plausible's counts for migrated rows; 0 for collected rows.
+	-- The exported counts of migrated rows; 0 for collected rows.
 	visitors                   integer  not null default 0,
 	visits                     integer  not null default 0,
 	pageviews                  integer  not null default 0,

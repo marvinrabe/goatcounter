@@ -6,10 +6,9 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 
-	"app/collector"
 	"app/handlers/countscript"
 	"app/handlers/events"
-	"app/security"
+	"app/headers"
 	"app/sites"
 )
 
@@ -19,6 +18,6 @@ func Collector(route *routing.Router, cfg *config.Config) {
 	route.Get("/count.js", countscript.Show)
 
 	route.Post("/count", events.Store).
-		Middleware(security.NoStore{}, collector.Throttle{}, sites.Select{RequireName: true}).
+		Middleware(headers.NoStore{}, events.Throttle{}, sites.Select{RequireName: true}).
 		Timeout(3 * time.Second)
 }

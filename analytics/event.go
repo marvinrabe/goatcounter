@@ -10,7 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"app/enrich"
+	"app/visitor"
 )
 
 // EventPageview is the name of pageview events.
@@ -50,9 +50,9 @@ func (e *Event) Ignore() bool {
 	return e.Path == "/favicon.ico"
 }
 
-// splitPath stores the path the way Plausible does: the decoded URL path
-// without the query string, with a trailing slash kept as sent. The UTM
-// parameters are taken from the query string.
+// splitPath stores the decoded URL path without the query string, with a
+// trailing slash kept as sent. The UTM parameters are taken from the query
+// string.
 func (e *Event) splitPath() {
 	u, err := url.Parse(strings.TrimSpace(e.Path))
 	if err != nil {
@@ -65,7 +65,7 @@ func (e *Event) splitPath() {
 		e.Path = "/"
 	}
 
-	// The first non-empty value wins, as in Plausible.
+	// The first non-empty value wins.
 	q := u.Query()
 	first := func(dst *string, keys ...string) {
 		for _, k := range keys {
@@ -85,12 +85,13 @@ func (e *Event) splitPath() {
 // language. The rest is sent by count.js in the query string, and derived from
 // that by Defaults.
 func EventFromRequest(r *http.Request) Event {
+	v := visitor.FromRequest(r)
 	return Event{
 		CreatedAt:       time.Now().UTC(),
-		UserAgentHeader: r.UserAgent(),
-		RemoteAddr:      enrich.ClientIP(r),
-		Country:         enrich.Country(r),
-		Language:        enrich.Language(r.Header.Get("Accept-Language")),
+		UserAgentHeader: v.UserAgent,
+		RemoteAddr:      v.IP,
+		Country:         v.Country,
+		Language:        v.Language,
 	}
 }
 
@@ -106,11 +107,11 @@ func (e *Event) Defaults(site Site) {
 	}
 	e.Hostname = strings.TrimPrefix(strings.ToLower(strings.TrimSpace(e.Hostname)), "www.")
 	e.splitPath()
-	e.Source, e.Referrer = enrich.Source(e.Ref, site.LinkDomain)
+	e.Source, e.Referrer = visitor.Source(e.Ref, site.LinkDomain)
 	if e.UTMSource != "" {
 		e.Source = e.UTMSource
 	}
-	ua := enrich.ParseUserAgent(e.UserAgentHeader)
+	ua := visitor.ParseUserAgent(e.UserAgentHeader)
 	e.Browser, e.BrowserVersion, e.OS, e.Device = ua.Browser, ua.BrowserVersion, ua.OS, ua.Device
 }
 

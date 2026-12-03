@@ -6,14 +6,28 @@ import (
 	"context"
 	"testing"
 
+	"go.laravel.com/auth/social"
 	"go.laravel.com/laraveltest"
 
 	"app/analytics"
 	"app/bootstrap"
+	"app/handlers/oidc"
 	"app/services"
 )
 
+// New is a client that is signed in to the dashboard.
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
+	t.Helper()
+	client := Guest(t, with...)
+	client.FakeSocial(oidc.Provider, &social.Profile{ID: "test"}).
+		WithoutRedirects().
+		Get(oidc.CallbackPath).
+		AssertRedirect("/")
+	return client
+}
+
+// Guest is a client that isn't signed in.
+func Guest(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	with = append([]laraveltest.Option{
 		laraveltest.Env(map[string]string{
 			"APP_ENV":           "testing",
@@ -25,9 +39,13 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 			"OTEL_SDK_DISABLED": "true",
 			"SESSION_DRIVER":    "memory",
 
-			"GOATCOUNTER_SITES": "example.com",
-			"GOATCOUNTER_AUTH":  "public",
-			"TZ":                "UTC",
+			"GOATCOUNTER_SITES":              "example.com",
+			"GOATCOUNTER_OIDC_AUTHORIZE_URL": "https://id.example/auth",
+			"GOATCOUNTER_OIDC_TOKEN_URL":     "https://id.example/token",
+			"GOATCOUNTER_OIDC_USERINFO_URL":  "https://id.example/userinfo",
+			"GOATCOUNTER_OIDC_CLIENT_ID":     "client",
+			"GOATCOUNTER_OIDC_CLIENT_SECRET": "secret",
+			"TZ":                             "UTC",
 		}),
 		laraveltest.RefreshDatabase,
 	}, with...)

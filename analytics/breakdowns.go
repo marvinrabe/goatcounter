@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/db"
 	"strings"
 
-	"app/enrich"
+	"app/visitor"
 )
 
 // BreakdownRow is the number of visits for one value of a dimension.
@@ -94,7 +94,7 @@ func breakdown(kind, detail, filter string) (breakdownQuery, error) {
 	case "locations":
 		return sameColumns("country", "country", "", "locations", "visits"), nil
 	case "languages":
-		// Plausible doesn't record languages.
+		// Migrated rows have no languages.
 		q := sameColumns("language", "language", "language <> ''", "", "")
 		q.migrated = ""
 		return q, nil
@@ -124,13 +124,13 @@ func breakdown(kind, detail, filter string) (breakdownQuery, error) {
 			kind: "exit_pages",
 		}, nil
 	case "events":
-		// Unique visitors with the event, as in Plausible.
+		// Unique visitors with the event.
 		return breakdownQuery{
 			live: `select '' as id, name, count(distinct visitor) as count from events
 				where site = :site and aggregate = '' and ts >= :start and ts <= :end and name <> 'pageview' and ` + filter + `
 				group by 2`,
-			// Plausible's own "engagement" events measure scroll depth and
-			// time on page, and aren't custom events.
+			// Migrated "engagement" events measure scroll depth and time on
+			// page, and aren't custom events.
 			migrated: `select '' as id, name, sum(visitors) as count from events
 				where ` + migratedRows + ` and name <> 'engagement' group by 2`,
 			kind: "custom_events",
@@ -159,8 +159,8 @@ func breakdown(kind, detail, filter string) (breakdownQuery, error) {
 // Breakdown returns visits attributed to one value of a dashboard dimension;
 // detail selects the rows of one browser, system, etc. A visit appears in only one row of each top-level breakdown.
 //
-// Migrated Plausible rows are only included when the filter matches every
-// pageview, as Plausible exports don't break down dimensions by page.
+// Migrated rows are only included when the filter matches every pageview,
+// as they don't break down dimensions by page.
 func (s *Store) Breakdown(ctx context.Context, query Query, kind, detail string, limit, offset int) (Breakdown, error) {
 	var h Breakdown
 	filter, params := query.params("path", "name")
@@ -198,11 +198,11 @@ func (s *Store) Breakdown(ctx context.Context, query Query, kind, detail string,
 		st := &h.Rows[i]
 		switch kind {
 		case "locations":
-			if n := enrich.CountryName(st.Name); n != "" {
+			if n := visitor.CountryName(st.Name); n != "" {
 				st.Name = n
 			}
 		case "languages":
-			if n := enrich.LanguageName(st.ID); n != "" {
+			if n := visitor.LanguageName(st.ID); n != "" {
 				st.Name = n
 			}
 		case "toprefs", "pagerefs", "campaigns":
@@ -219,8 +219,8 @@ func (s *Store) Breakdown(ctx context.Context, query Query, kind, detail string,
 	return h, nil
 }
 
-// Pages counts the unique visitors of each page, as Plausible does; visitors
-// are unique per day. The rows have the path as ID and name.
+// Pages counts the unique visitors of each page; visitors are unique per
+// day. The rows have the path as ID and name.
 func (s *Store) Pages(ctx context.Context, q Query, limit, offset int) (Breakdown, error) {
 	var h Breakdown
 	filter, params := q.params("path", "name")

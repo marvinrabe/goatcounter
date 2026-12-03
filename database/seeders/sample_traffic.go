@@ -25,7 +25,7 @@ const sampleDays = 30
 //	laravel db:seed sample_traffic
 //
 // Paths, sources, and locations are picked with the same distribution as the
-// site's imported Plausible rows, if there are any. The traffic is the same
+// site's migrated rows, if there are any. The traffic is the same
 // on every run, so run it on an empty database: migrate:fresh --seed.
 func sampleTraffic(ctx context.Context) error {
 	if config.From(ctx).App.Env == config.Production {
