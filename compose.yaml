@@ -1,6 +1,9 @@
 # Compose test setup: app processes use a shared libSQL service. Put a
 # reverse proxy in front of the app when exposing it outside localhost.
 #
+# Set APP_KEY first, for example with `go run . key:generate --show`; it
+# encrypts the session cookie of OIDC logins.
+#
 # Sites are configured with GOATCOUNTER_SITES. The dashboard is public by
 # default; README.md documents Basic authentication and OIDC. Track pageviews
 # with:
@@ -8,28 +11,43 @@
 #     <script data-site="example.com"
 #             async src="//localhost:8080/count.js"></script>
 
+x-goatcounter: &goatcounter
+  build: .
+  environment: &environment
+    APP_KEY: ${APP_KEY:?set APP_KEY}
+    # The address the dashboard is opened on; requests for another host are
+    # refused.
+    APP_URL: 'http://localhost:8080'
+    DATABASE_URL: 'http://libsql:8080'
+    # Comma-separated site names. Each name is stored as the stable key with
+    # collected data, so entries can be reordered, added, or removed.
+    GOATCOUNTER_SITES: 'toplinetalk.de,nueprice.com,example.com'
+    # Timezone the dashboard is displayed in; applies to the whole
+    # installation. Defaults to UTC.
+    TZ: 'UTC'
+
 services:
-  goatcounter:
-    build: .
-    ports:
-      - '127.0.0.1:8080:8080'
+  # Runs the pending migrations before the app starts.
+  migrate:
+    <<: *goatcounter
+    command: ['migrate', '--force']
     depends_on:
       libsql:
         condition: service_healthy
+
+  goatcounter:
+    <<: *goatcounter
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     read_only: true
     tmpfs:
       - /tmp:mode=1777,size=32m
     stop_grace_period: 30s
     environment:
-      GOATCOUNTER_LISTEN: ':8080'
-      GOATCOUNTER_DB: 'http://libsql:8080'
-      # Comma-separated site names. Each name is stored as the stable key with
-      # collected data, so entries can be reordered, added, or removed.
-      GOATCOUNTER_SITES: 'toplinetalk.de,nueprice.com,example.com'
-      # Timezone the dashboard is displayed in; applies to the whole
-      # installation. Defaults to UTC.
-      TZ: 'UTC'
-
+      <<: *environment
       # Collect garbage at 50% heap growth instead of Go's default of 100%,
       # trading a little CPU for a noticeably smaller resident size. This is
       # the right trade here: the process is idle most of the time.

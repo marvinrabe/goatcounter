@@ -1,0 +1,16 @@
+# Sample setup: compose.yaml with 30 days of generated traffic for the first
+# site, in a project and database of its own:
+#
+#     APP_KEY=base64:$(head -c 32 /dev/urandom | base64) \
+#         docker compose -f compose.yaml -f compose.sample.yaml up -d --build
+#
+# Every `up` starts over with a new database. The dashboard is on
+# http://localhost:8080.
+name: goatcounter-sample
+
+services:
+  migrate:
+    command: ['migrate:fresh', '--seed', '--force']
+    environment:
+      # The sample_traffic seeder doesn't run in production; the app does.
+      APP_ENV: local

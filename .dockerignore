@@ -3,8 +3,10 @@
 .env.*
 .test-results
 goatcounter-data
-frontend/node_modules
-internal/web/dist
+node_modules
+public/build
+public/hot
+storage
 goatcounter
 goatcounter.test
 .DS_Store

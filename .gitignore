@@ -2,8 +2,9 @@
 /goatcounter.test
 /goatcounter.exe
 goatcounter-data/
-/internal/web/dist/
-/frontend/node_modules/
+/node_modules
+/public/build
+/public/hot
 
 .env
 .test-results/

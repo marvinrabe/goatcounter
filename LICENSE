@@ -14,7 +14,7 @@ GoatCounter also contains 3rd-party components:
   licenses are included at the end of this file. The stylesheet is built with
   Tailwind CSS (MIT), which carries its license in the generated CSS.
 - The bot signatures and networks are from isbot; see
-  internal/enrich/LICENSE.isbot.
+  enrich/LICENSE.isbot.
 - The Go modules listed in go.mod are compiled in, under their own licenses.
 
 
