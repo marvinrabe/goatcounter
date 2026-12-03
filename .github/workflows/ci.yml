@@ -32,9 +32,16 @@ jobs:
           go-version-file: go.mod
           cache: true
       - run: go test -race ./...
+      # staticcheck-action pins an old actions/cache, so the cache is kept here.
+      - uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/staticcheck
+          key: staticcheck-${{ runner.os }}-${{ github.sha }}
+          restore-keys: staticcheck-${{ runner.os }}-
       - uses: dominikh/staticcheck-action@v1
         with:
           install-go: false
+          use-cache: false
 
   image:
     if: startsWith(github.ref, 'refs/tags/')
@@ -51,7 +58,7 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
+      - uses: docker/metadata-action@v6
         id: meta
         with:
           images: ghcr.io/${{ github.repository }}
@@ -59,7 +66,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
