@@ -41,9 +41,15 @@ copy --from=build /goatcounter/goatcounter ./goatcounter
 env        APP_ENV=production APP_DEBUG=false APP_NAME=GoatCounter
 env        SERVER_HOST=0.0.0.0 SERVER_PORT=8080
 env        LOG_CHANNEL=stderr CACHE_STORE=memory SESSION_DRIVER=cookie
-# Collect garbage and return memory to the OS more aggressively near this soft
-# limit, to stay well below 64 MB.
-env        GOMEMLIMIT=48MiB
+# Stay well below one 64 MB block of bunny.net's memory billing, which also
+# counts the binary's mapped pages (~24 MB). Two Ps are plenty for this mostly
+# idle, I/O-bound app, and each P holds its own caches of heap spans; with the
+# default of one P per host CPU, the runtime's own overhead alone takes most
+# of a low memory limit. The soft limit makes the GC collect and return
+# memory to the OS more aggressively above it. It counts all memory the Go
+# runtime holds, not just the ~12 MB live heap, so lower values make the GC
+# run almost continuously under load.
+env        GOMAXPROCS=2 GOMEMLIMIT=28MiB
 expose     8080
 healthcheck cmd wget -q --spider "http://127.0.0.1:${SERVER_PORT}/up" || exit 1
 user       1000:1000

@@ -1,12 +1,10 @@
 package bootstrap
 
 import (
-	chimw "github.com/go-chi/chi/v5/middleware"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/db/sqlite"
-	"go.laravel.com/web"
 
 	"app/dashboard"
 	"app/database/migrations"
@@ -28,7 +26,9 @@ func Options() laravel.Options {
 			Health: "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
-			m.Global.Append(web.WrapMiddleware(chimw.Compress(5)), assets.Cache{})
+			// No compression: bunny.net's CDN compresses responses with Brotli or
+			// gzip itself, and gzip writers would hold several MB of memory here.
+			m.Global.Append(assets.Cache{})
 			m.Web.Append(security.NoStore{})
 			if cfg.App.Env != config.Local {
 				m.Global.Append(security.StrictTransport{})
