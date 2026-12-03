@@ -33,18 +33,18 @@ func periodFrom(r *web.Request) (analytics.Range, error) {
 		return lastPeriod(r, periods[i]), nil
 	}
 	if d := q.Get("period-start"); d != "" {
-		var err error
-		rng.Start, err = time.ParseInLocation("2006-01-02", d, loc)
+		start, err := time.ParseInLocation(time.DateOnly, d, loc)
 		if err != nil {
 			return rng, web.Errorf(http.StatusBadRequest, "Invalid start date: %s", d)
 		}
+		rng.Start = start
 	}
 	if d := q.Get("period-end"); d != "" {
-		var err error
-		rng.End, err = time.ParseInLocation("2006-01-02 15:04:05", d+" 23:59:59", loc)
+		end, err := time.ParseInLocation(time.DateTime, d+" 23:59:59", loc)
 		if err != nil {
 			return rng, web.Errorf(http.StatusBadRequest, "Invalid end date: %s", d)
 		}
+		rng.End = end
 	}
 
 	if q.Get("period-start") == "" || q.Get("period-end") == "" {
@@ -59,9 +59,8 @@ func periodFrom(r *web.Request) (analytics.Range, error) {
 // lastPeriod gets the range for a "Last …" shortcut: from exactly this
 // period ago to the end of today.
 //
-// The return value is always in UTC, and is the UTC day range corresponding
-// to the configured timezone. So, for example a week in +08:00 would be:
-// 2020-12-20 16:00:00 - 2020-12-27 15:59:59
+// The days are those of the dashboard's timezone, and the range is returned
+// in UTC: in +08:00 a day starts at 16:00:00 and ends at 15:59:59 UTC.
 func lastPeriod(r *web.Request, p analytics.Period) analytics.Range {
 	rng := analytics.NewRange(date.Now(r).In(timezone(r).Loc())).Current(analytics.Day)
 	if p != analytics.Day {
@@ -83,12 +82,8 @@ func highlightedPeriod(r *web.Request, rng analytics.Range) string {
 // groupFrom gets the chart grouping from the query string, and the groupings
 // that can be selected for this period.
 func groupFrom(r *web.Request, rng analytics.Range) (analytics.Period, []analytics.Period) {
-	// Viewing by hour for a year or viewing by day for 2 days looks horrible,
-	// so don't allow that sort of thing.
-	//
-	// These numbers are based on what makes sense when you click "Last day ·
-	// week · month · quarter · half year · year", which is probably what most
-	// people use. The default is the coarsest of them.
+	// Offer only the groupings that give a readable chart for this many days;
+	// the limits fit the "Last …" shortcuts. The coarsest one is the default.
 	var allow []analytics.Period
 	switch d := rng.End.Sub(rng.Start).Hours() / 24; {
 	case d < 1.5: // One day, also with a DST change.
@@ -120,12 +115,9 @@ func groupFrom(r *web.Request, rng analytics.Range) (analytics.Period, []analyti
 
 // queryFrom gets the dashboard's query for the request's site.
 func queryFrom(r *web.Request, rng analytics.Range, group analytics.Period) analytics.Query {
-	// Align to start of week or month if we're grouping by week or month.
-	//
-	// This gives a really jarring experience if the UI is updated with the new
-	// dates, as switching between day/week/month can really move the date
-	// around. So don't update the UI and just "silently" include the extra date
-	// ranges.
+	// A chart by week or month has whole weeks or months, so query those. The
+	// dates in the form stay as they were picked: they would otherwise jump
+	// around when switching the grouping.
 	if group == analytics.Week || group == analytics.Month {
 		loc := timezone(r).Loc()
 		rng.Start = analytics.StartOf(rng.Start.In(loc), group).UTC()

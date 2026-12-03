@@ -11,15 +11,13 @@ import (
 
 // BreakdownRow is the number of visits for one value of a dimension.
 type BreakdownRow struct {
-	// ID for selecting more details; not present in the detail view.
-	ID    string `db:"id"`
+	ID    string `db:"id"`    // Key to load the detail with; empty in a detail.
 	Name  string `db:"name"`  // Display name.
 	Count int    `db:"count"` // Number of visits.
 
-	// What kind of referral this is; only set when retrieving referrals {enum: h g}.
-	//
-	//  h   A domain or URL, which can be linked.
-	//  g   Generated; for example "Google" or a utm_source value.
+	// RefScheme is the kind of referral, for referrals only: RefSchemeHTTP
+	// for a domain or URL that can be linked, and RefSchemeGenerated for a
+	// name such as "Google" or a utm_source value.
 	RefScheme *string `db:"-"`
 }
 

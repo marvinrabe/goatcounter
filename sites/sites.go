@@ -37,6 +37,5 @@ func (m Select) Handle(r *web.Request, next web.Next) *web.Response {
 	if !ok {
 		return web.Abortf(http.StatusBadRequest, "Unknown or missing site")
 	}
-	site.Defaults()
 	return next(r.WithContext(context.WithValue(r.Context(), siteKey{}, site)))
 }

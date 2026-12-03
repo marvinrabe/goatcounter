@@ -31,6 +31,25 @@ func TestBotUserAgent(t *testing.T) {
 	}
 }
 
+func TestIsJunk(t *testing.T) {
+	for path, want := range map[string]bool{
+		"/":                     false,
+		"/blog/favicons":        false,
+		"/docs/page.html?a=1":   false,
+		"/search?q=<html>":      false,
+		"/favicon.ico":          true,
+		"/favicon.ico?v=2":      true,
+		"/assets/Favicon.png":   true,
+		"/<html><body>":         true,
+		"/%3CHTML%20lang=en%3E": true,
+		"/%":                    false,
+	} {
+		if have := New().IsJunk(path); have != want {
+			t.Errorf("%q: %t; want %t", path, have, want)
+		}
+	}
+}
+
 func TestParseCrawlers(t *testing.T) {
 	var in strings.Builder
 	in.WriteString(`[{"pattern": "Chrome-Lighthouse", "instances": ["x"]}, {"pattern": "PTST\\/", "url": "x"},

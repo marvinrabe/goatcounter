@@ -30,18 +30,24 @@ func (p PathFilter) AllPageviews() bool {
 }
 func (p PathFilter) String() string { return p.query }
 
-// NewPathFilter parses a filter query.
+// likeEscaper escapes the wildcards of a like pattern.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// NewPathFilter parses a filter query. Keywords are whole words; all other
+// words are the text to look for.
 func NewPathFilter(query string) PathFilter {
 	query = strings.TrimSpace(query)
 	if query == "" {
 		return PathFilter{}
 	}
-	like, kw := findFilter(query, "at:start", "at:end", "is:event", "is:pageview", "in:path", ":not")
-	p := PathFilter{query: query}
-	like = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(like)
-	var atStart, atEnd bool
-	for _, f := range kw {
-		switch f {
+
+	var (
+		p              = PathFilter{query: query}
+		text           []string
+		atStart, atEnd bool
+	)
+	for _, word := range strings.Fields(query) {
+		switch word {
 		case "at:start":
 			atStart = true
 		case "at:end":
@@ -52,15 +58,20 @@ func NewPathFilter(query string) PathFilter {
 			p.onlyPageview = true
 		case ":not":
 			p.not = true
+		case "in:path":
+			// Paths are all that's searched; accepted for old bookmarks.
+		default:
+			text = append(text, word)
 		}
 	}
+
+	p.like = likeEscaper.Replace(strings.Join(text, " "))
 	if !atStart {
-		like = "%" + like
+		p.like = "%" + p.like
 	}
 	if !atEnd {
-		like += "%"
+		p.like += "%"
 	}
-	p.like = like
 	return p
 }
 
@@ -87,15 +98,4 @@ func (p PathFilter) SQL(pathCol, nameCol string) (string, map[string]any) {
 		cond = "0=1"
 	}
 	return cond, map[string]any{"filter_like": p.like}
-}
-
-func findFilter(filter string, find ...string) (string, []string) {
-	found := make([]string, 0, 2)
-	for _, f := range find {
-		if i := strings.Index(filter, f); i > -1 {
-			filter = strings.TrimSpace(filter[:i] + filter[i+len(f):])
-			found = append(found, f)
-		}
-	}
-	return filter, found
 }

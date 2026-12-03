@@ -1,3 +1,3 @@
-import {init_dashboard} from './dashboard.js'
+import {initDashboard} from './dashboard.js'
 
-document.addEventListener('DOMContentLoaded', init_dashboard)
+document.addEventListener('DOMContentLoaded', initDashboard)

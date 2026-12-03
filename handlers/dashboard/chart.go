@@ -58,11 +58,7 @@ func (k Kind) Chart(b analytics.Breakdown, key string, total int) Chart {
 		if !link && s.RefScheme != nil && *s.RefScheme == analytics.RefSchemeHTTP {
 			row.VisitURL = "http://" + name
 		}
-		if strings.HasPrefix(name, "twitter.com/search?q=") {
-			if i := strings.LastIndex(name, "t.co%2F"); i > -1 {
-				name = "Twitter link: t.co/" + name[i+7:]
-			}
-		}
+		name = twitterLink(name)
 		if row.Key == "" {
 			row.Key = name
 		}
@@ -105,4 +101,17 @@ func elideCenter(s string, n int) string {
 	left := (n - 1) / 2
 	right := n - 1 - left
 	return string(r[:left]) + "…" + string(r[len(r)-right:])
+}
+
+// twitterLink shortens a referrer from a Twitter search for a t.co link, as
+// the migrated rows have them, to that link.
+func twitterLink(referrer string) string {
+	const search, link = "twitter.com/search?q=", "t.co%2F"
+	if _, id, ok := strings.Cut(referrer, link); ok && strings.HasPrefix(referrer, search) {
+		if i := strings.LastIndex(id, link); i >= 0 {
+			id = id[i+len(link):]
+		}
+		return "Twitter link: t.co/" + id
+	}
+	return referrer
 }

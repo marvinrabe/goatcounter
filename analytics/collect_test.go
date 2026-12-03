@@ -174,6 +174,8 @@ func TestPathFilter(t *testing.T) {
 	for filter, want := range map[string]int{
 		"blog": 1, "BLOG": 1, "/about at:start": 1, "about at:start": 0, "blog :not": 2,
 		"%": 1, "_": 1, "": 3,
+		"/one at:end": 1, "blog at:end": 0, "is:pageview": 3, "is:event": 0, "in:path about": 1,
+		"notable:not": 0,
 	} {
 		pages, err := store.Pages(ctx, query(store, day(at), NewPathFilter(filter)), 10, 0)
 		if err != nil {

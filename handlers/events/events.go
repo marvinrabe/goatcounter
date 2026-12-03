@@ -18,7 +18,7 @@ import (
 //
 // Errors are reported in the X-Goatcounter header, for debugging.
 func Store(r *web.Request) *web.Response {
-	// Bots and prefetches aren't stored, and the client doesn't need to know.
+	// Bots, prefetches, and junk paths aren't stored, and the client doesn't need to know.
 	blocklist := services.From(r).Blocklist
 	if blocklist.IsBot(r.Request) {
 		return noContent()
@@ -37,6 +37,9 @@ func Store(r *web.Request) *web.Response {
 	}
 	if err := event.Validate(); err != nil {
 		return invalid("not valid: %s", err)
+	}
+	if blocklist.IsJunk(event.Path) {
+		return noContent()
 	}
 	// A visit from referrer spam is counted as a direct one.
 	if blocklist.IsSpam(event.Ref) {

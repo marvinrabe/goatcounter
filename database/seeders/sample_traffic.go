@@ -36,7 +36,6 @@ func sampleTraffic(ctx context.Context) error {
 		return errors.New("no site in GOATCOUNTER_SITES")
 	}
 	site := store.Sites[0]
-	site.Defaults()
 
 	dist := func(aggregate, value, value2, metric string, fallback []weighted) ([]weighted, error) {
 		var w []weighted

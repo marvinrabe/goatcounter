@@ -3,7 +3,6 @@ package analytics
 import (
 	"errors"
 	"fmt"
-	"path"
 	"strings"
 )
 
@@ -14,21 +13,10 @@ type Site struct {
 	LinkDomain string `db:"-" json:"link_domain"`
 }
 
-func (s *Site) Defaults() {
-	s.LinkDomain = strings.TrimRight(strings.TrimSpace(s.LinkDomain), "/")
-}
-
-func (s Site) LinkDomainURL(withProto bool, paths ...string) string {
-	if s.LinkDomain == "" {
-		return ""
-	}
-	d := s.LinkDomain
-	if withProto && !(strings.HasPrefix(d, "http://") || strings.HasPrefix(d, "https://")) {
-		d = "http://" + d
-	} else if !withProto {
-		d = strings.TrimPrefix(strings.TrimPrefix(d, "http://"), "https://")
-	}
-	return strings.TrimRight(d, "/") + path.Join(paths...)
+// Host is the link domain without a scheme, which is how favicon services
+// take it.
+func (s Site) Host() string {
+	return strings.TrimPrefix(strings.TrimPrefix(s.LinkDomain, "https://"), "http://")
 }
 
 // ParseSites reads GOATCOUNTER_SITES: comma-separated site names, each of
@@ -38,7 +26,7 @@ func ParseSites(value string) ([]Site, error) {
 	var sites []Site
 	seen := make(map[string]bool)
 	for name := range strings.SplitSeq(value, ",") {
-		name = strings.TrimSpace(strings.TrimRight(name, "/"))
+		name = strings.TrimRight(strings.TrimSpace(name), "/ ")
 		if name == "" {
 			continue
 		}
@@ -47,9 +35,7 @@ func ParseSites(value string) ([]Site, error) {
 			return nil, fmt.Errorf("has the site %s twice", name)
 		}
 		seen[key] = true
-		s := Site{Key: name, LinkDomain: name}
-		s.Defaults()
-		sites = append(sites, s)
+		sites = append(sites, Site{Key: name, LinkDomain: name})
 	}
 	if len(sites) == 0 {
 		return nil, errors.New("has no site names")

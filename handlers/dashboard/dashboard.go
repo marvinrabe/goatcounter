@@ -30,7 +30,6 @@ type Page struct {
 	Widgets
 	Site            analytics.Site
 	Sites           []analytics.Site
-	Path            string
 	Host            string
 	TZName          string
 	TZOffsetDisplay string
@@ -79,7 +78,6 @@ func Show(r *web.Request) *web.Response {
 		Widgets:         widgets,
 		Site:            sites.From(r),
 		Sites:           store.Sites,
-		Path:            r.URL.Path,
 		Host:            r.Host,
 		TZName:          store.Timezone.Abbr(),
 		TZOffsetDisplay: store.Timezone.OffsetDisplay(),

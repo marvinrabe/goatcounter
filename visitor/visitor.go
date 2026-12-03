@@ -8,5 +8,6 @@
 //	source.go     Source: source and referrer, from the referrer count.js sent.
 //
 // Data files are named after the lookup they're for: language_names.go, and
-// so on. What isn't counted at all, bots and referrer spam, is in blocklist.
+// so on. What isn't counted at all (bots, referrer spam, junk paths) is in
+// blocklist.
 package visitor

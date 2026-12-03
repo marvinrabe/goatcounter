@@ -42,14 +42,6 @@ type Event struct {
 	Browser, BrowserVersion, OS, Device                    string `json:"-"`
 }
 
-func (e *Event) Ignore() bool {
-	// Almost certainly some broken HTML or whatnot.
-	if strings.Contains(e.Path, "<html>") || strings.Contains(e.Path, "<HTML>") {
-		return true
-	}
-	return e.Path == "/favicon.ico"
-}
-
 // splitPath stores the decoded URL path without the query string, with a
 // trailing slash kept as sent. The UTM parameters are taken from the query
 // string.

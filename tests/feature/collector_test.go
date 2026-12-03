@@ -67,6 +67,15 @@ func TestCountIgnoresBots(t *testing.T) {
 	client.AssertDatabaseEmpty("events")
 }
 
+func TestCountIgnoresJunkPaths(t *testing.T) {
+	client := tests.New(t)
+
+	count(client, "10.0.0.1", "example.com", "/favicon.ico").AssertNoContent()
+	count(client, "10.0.0.1", "example.com", "/%3Chtml%3E%3Cbody%3E").AssertNoContent()
+
+	client.AssertDatabaseEmpty("events")
+}
+
 func TestCountRequiresTheSiteWithSeveralSites(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"GOATCOUNTER_SITES": "example.com,second.example.com"}))
 

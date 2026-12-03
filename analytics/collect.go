@@ -22,9 +22,6 @@ const SessionTimeout = 30 * time.Minute
 // runs while there is no traffic.
 func (s *Store) Collect(ctx context.Context, site Site, e Event) error {
 	e.Defaults(site)
-	if e.Ignore() {
-		return nil
-	}
 
 	salt, prevSalt, err := s.daySalts(ctx, e.CreatedAt)
 	if err != nil {

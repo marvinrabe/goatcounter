@@ -1,4 +1,5 @@
-// Package blocklist recognizes what isn't counted: bots, and referrer spam.
+// Package blocklist recognizes what isn't counted: bots, referrer spam, and
+// junk paths.
 //
 // It has no lists of its own. A few rules recognize what any bot gives away,
 // and the rest comes from lists that others keep up to date, which Refresh
@@ -20,6 +21,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/netip"
+	"net/url"
+	"path"
 	"strings"
 	"sync"
 
@@ -138,4 +141,16 @@ func botUserAgent(ua string) bool {
 // its host is on the list, or is a subdomain of one that is.
 func (l *Lists) IsSpam(referrer string) bool {
 	return l.spammers.Load().has(refererHost(referrer))
+}
+
+// IsJunk reports whether the path, as count.js sent it, is of something that
+// isn't a page: a favicon, or a HTML document that a broken page put in its
+// address.
+func (l *Lists) IsJunk(sent string) bool {
+	p, _, _ := strings.Cut(sent, "?")
+	if decoded, err := url.PathUnescape(p); err == nil {
+		p = decoded
+	}
+	p = strings.ToLower(p)
+	return strings.HasPrefix(path.Base(p), "favicon.") || strings.Contains(p, "<html")
 }

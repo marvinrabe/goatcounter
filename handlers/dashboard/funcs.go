@@ -6,7 +6,6 @@ import (
 	"html/template"
 	"math"
 	"strconv"
-	"strings"
 	"time"
 
 	"app/analytics"
@@ -21,13 +20,6 @@ func Funcs(context.Context) template.FuncMap {
 				format = "2006-01-02"
 			}
 			return t.Format(format)
-		},
-		"path_id": func(p string) string {
-			p = strings.ReplaceAll(strings.TrimLeft(p, "/"), "/", "-")
-			if p == "" {
-				return "dashboard"
-			}
-			return p
 		},
 		"change": metricChange,
 		"metric": func(key, label, value string, c change) metric { return metric{key, label, value, c} },
