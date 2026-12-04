@@ -27,7 +27,8 @@ func (remote) Schemes() []string { return []string{"libsql", "http", "https"} }
 
 // Open validates the URL without connecting. Remote Hrana streams expire after
 // a short period of inactivity, so the pool keeps no idle connections; the
-// HTTP transport still reuses its own connections.
+// HTTP transport still reuses its own connections. Connections retry their
+// first request while a hibernated database wakes up; see [conn].
 func (remote) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
 	// libsql.NewConnector refuses the token in the URL, while its database/sql
 	// driver reads it from there, so connect through the driver. Its HTTP
@@ -63,7 +64,11 @@ func (remote) Failure(err error) db.Failure {
 type urlConnector struct{ url string }
 
 func (c urlConnector) Connect(context.Context) (driver.Conn, error) {
-	return libsql.Driver{}.Open(c.url)
+	inner, err := openInner(c.url)
+	if err != nil {
+		return nil, err
+	}
+	return &conn{url: c.url, inner: inner}, nil
 }
 
 func (urlConnector) Driver() driver.Driver { return libsql.Driver{} }
