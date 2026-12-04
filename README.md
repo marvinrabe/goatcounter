@@ -114,8 +114,10 @@ You need Go 1.27 and Node.js 22.12, or newer.
     % cp .env.example .env
     % docker compose up -d oidc         # A mock login that accepts any username.
     % go run . migrate:fresh --seed     # 30 days of generated traffic.
-    % go run . serve
-    % npm run dev:vite                  # Beside it, for hot reloading.
+    % laravel dev                       # The server and Vite, reloading on changes.
+
+Without the [Laravel CLI](https://laravel.com/go/docs/installation), run
+`go run . serve` and `npm run dev:vite` beside each other.
 
 Build with `npm ci && npm run build` and `go build -o goatcounter .`, and test
 with `go test ./...` and `npm test`.

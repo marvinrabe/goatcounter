@@ -9,3 +9,10 @@ goatcounter-data/
 .env
 .test-results/
 __pycache__/
+
+# From the Laravel for Go starter kit.
+/app
+/.vite
+/bootstrap/ssr
+/storage/framework/air
+/storage/framework/air-queue

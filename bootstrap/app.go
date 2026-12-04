@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db/sqlite"
 
 	"app/database/migrations"
+	"app/database/schema"
 	"app/database/seeders"
 	"app/handlers/dashboard"
 	"app/handlers/oidc"
@@ -42,6 +43,7 @@ func Options() laravel.Options {
 
 		Drivers:    []db.Driver{sqlite.Driver, libsql.Driver},
 		Migrations: migrations.All,
+		Schema:     schema.Dumps,
 		Seeders:    seeders.All,
 
 		// The bot and spam lists are kept in the server's memory, so every
